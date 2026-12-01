@@ -39,3 +39,76 @@
 ![plan](screenshots/task06/06_props_select.png)
 
 الـ SELECT اللي ظاهر في أعلى الـ Execution Plan بيمثل الـ Query نفسها، وبيوضح الـ Statement اللي أنا نفذتها. يعني هو بيمثل المستوى النهائي للـ Query، بعد تنفيذ باقي الـ Operators المسؤولة عن الوصول للبيانات والـ JOIN والحساب والترتيب.
+
+
+#Task7
+انا اعتقد ان التاسك كلو بيلعب علي حتة ان ال query تبقا saragable زي ما ااحنا خدنا في المحاضره الي هو اثبات حتي مع وجود ال index مش هيحصل
+index seek بالعكس هيحصل index scan الي هو هيمشي او هيقرأ page page 
+لما بحثت لقيت ان دول بيخلوا ال query non-saragable
+
+Sargable vs. Non-Sargable Examples
+
+• Functions on indexed columns:
+	• Non-sargable: WHERE YEAR(order_date) = 2025 (wraps the column in a function)
+	• Sargable: WHERE order_date >= '2025-01-01' AND order_date < '2026-01-01' (keeps the column raw for a range seek)
+• Math or transformations on columns:
+	• Non-sargable: WHERE price + 10 > 100
+	• Sargable: WHERE price > 90
+• Wildcards in LIKE:
+	• Non-sargable: WHERE city LIKE '%Cairo' (leading wildcard prevents seeking)
+	• Sargable: WHERE city LIKE 'Cairo%' (trailing wildcard can use an ordered index)
+
+##7.1
+
+before:
+(1054 rows affected)
+Table 'Users'. Scan count 1, logical reads 1006, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+After:
+
+(1054 rows affected)
+Table 'Users'. Scan count 1, logical reads 13, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+##7.2
+
+before:
+ logical reads 599
+
+ after:
+ logical reads 3,
+
+ ##7.3
+ before:
+  logical reads 1267
+after:
+logical reads 20
+
+ ##7.4
+ before:
+ محصلش رن اصلا حصل بيغيب كتير اوي بيحصل زي freeze كدا
+after:
+ logical reads 4,
+
+ ##7.5
+ هنا مفيش فرق حصل في ال logical reads الاتنين طلعوا بصفر لكن الفرث في ان ال ال after استخدم seek او ال index يعني السبب 
+ بحثت عنه قال ان بيحصل implicit conversion بين ال nvarchar وال varchar
+ بس اظن لان الداتا الي موجوده مفيش  حاجه بت match 
+
+ ##7.6
+ نفس 7.5
+
+ ##7.7
+ before:
+  logical reads 1267 .Problem: وجود OR بين فحص الـ Parameter والمقارنة بالعمود بيخلي SQL Server محتاج يتعامل مع حالتين مختلفتين باستخدام نفس الـ Query، وده ممكن ينتج عنه Execution Plan مش مناسب للقيمة الحالية.
+دا التفسير الي لقيتته
+  after:
+  logical reads 18 
+  Why: OPTION (RECOMPILE) بيخلي SQL Server يعيد بناء الـ Execution Plan بناءً على قيمة الـ Parameter الحالية بدل إعادة استخدام Plan محفوظ
+
+  ##7.8
+  before:
+   logical reads 3
+after:
+ logical reads 3 
+ انا بصيت علي الاتنين لقيتهم الاتين مستخدمين ال index
+
